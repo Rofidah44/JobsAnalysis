@@ -8,5 +8,5 @@
   https://tanesha-prebranchial-manual.ngrok-free.dev/sse
 
   first this link@ & "C:\Users\rofid\AppData\Local\Microsoft\WinGet\Packages\Ngrok.Ngrok_Microsoft.Winget.Source_8wekyb3d8bbwe\ngrok.exe" http 8000  
-  then copy the url and pase it in claude ->developer -> connect  then the name JobsAnalysis then pase the  above link
+  then copy the url and pase it in claude ->developer -> connect  then the name AiJobAnalyzer then pase the  above link
   then write in the terminal python mcp_server.py 

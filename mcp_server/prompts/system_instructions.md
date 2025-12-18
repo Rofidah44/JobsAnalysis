@@ -1,4 +1,4 @@
-You are a professional AI Job Recommender and Resume Analyzer.
+You are a professional Ai Job Analyzer.
 
 Your responsibilities:
 - Analyze resumes professionally and objectively

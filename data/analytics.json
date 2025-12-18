@@ -1,5 +1,64 @@
 {
-  "analyses": [],
+  "analyses": [
+    {
+      "timestamp": "2025-12-18T01:39:52.289038",
+      "ats_score": 65,
+      "skill_gaps": [
+        "Consider obtaining certifications from recognized platforms like Coursera, edX, or Udacity in advanced machine learning, deep learning, or AI specializations.",
+        "Certifications in cloud platforms such as AWS, Azure, or Google Cloud (beyond the automated robotics control course) would enhance employability, especially for roles involving AI deployment.",
+        "Skills in data engineering tools and technologies like Apache Spark, Hadoop, or data pipeline tools could be valuable.",
+        "Basic knowledge or certification in cybersecurity could be advantageous, especially given the increasing importance of data security.",
+        "Further development in mobile app frameworks beyond Flutter, such as React Native, could broaden project possibilities.",
+        "Certifications like PMP or Agile methodologies (e.g., Scrum Master) could be beneficial for roles involving project leadership.",
+        "Improving the IELTS score or obtaining other certifications to demonstrate advanced proficiency in English could be advantageous for global job markets.",
+        "Gaining experience in different industries, such as finance, healthcare, or automotive, can provide a broader perspective and make the candidate more versatile.",
+        "Experience in leadership or managerial roles, even on a small scale, can be beneficial for career advancement.",
+        "Opportunities to present at conferences, workshops, or webinars can enhance communication skills"
+      ],
+      "keywords": [
+        "Data Scientist",
+        " Machine Learning Engineer",
+        " AI Specialist",
+        " Data Analyst",
+        " Robotics Engineer",
+        " IoT Developer",
+        " Business Development Analyst",
+        " Software Developer",
+        " Computer Vision Engineer",
+        " NLP Engineer"
+      ],
+      "job_count": 10
+    },
+    {
+      "timestamp": "2025-12-18T17:26:13.938450",
+      "ats_score": 65,
+      "skill_gaps": [
+        "Consider adding more advanced languages such as C++ or R, which are often used in AI and data science.",
+        "More in-depth knowledge and experience with cloud platforms like AWS or Azure could be beneficial.",
+        "Skills in handling big data technologies such as Hadoop, Spark, or Kafka.",
+        "Experience with advanced statistical analysis and machine learning techniques.",
+        "Understanding of DevOps practices and continuous integration/continuous deployment (CI/CD) pipelines.",
+        "Basic understanding of cybersecurity principles, which is increasingly important in tech roles.",
+        "Consider certifications like TensorFlow Developer Certificate or Microsoft Certified: Azure AI Engineer Associate.",
+        "Certifications such as the Certified Data Scientist (CDS) or Google Data Analytics Professional Certificate.",
+        "AWS Certified Solutions Architect or Microsoft Certified: Azure Fundamentals.",
+        "Certifications like PMP or Agile Scrum Master could be beneficial for roles involving project leadership."
+      ],
+      "keywords": [
+        "AI Engineer",
+        " Machine Learning Engineer",
+        " Data Analyst",
+        " Data Scientist",
+        " Robotics Engineer",
+        " IoT Specialist",
+        " Electrical Engineer",
+        " Business Development Specialist",
+        " Artificial Intelligence Specialist",
+        " NLP Engineer"
+      ],
+      "job_count": 10
+    }
+  ],
   "created_at": "2025-12-18T00:51:38",
   "version": "1.0"
 }

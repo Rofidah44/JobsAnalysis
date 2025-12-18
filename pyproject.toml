@@ -1,7 +1,7 @@
 [project]
-name = "jobsanalysis"
+name = "ai-job-analyzer"
 version = "0.1.0"
-description = "AI-Powered Job Recommender with MCP"
+description = "Ai Job Analyzer with MCP"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -11,7 +11,7 @@ dependencies = [
     "openai>=1.0.0",
     "pymupdf>=1.23.0",
     "python-dotenv>=1.0.0",
-    "apify-client>=1.6.0",
+
     "requests>=2.31.0",
     "reportlab>=4.0.0",
 ]

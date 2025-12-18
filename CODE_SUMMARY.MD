@@ -5,7 +5,7 @@
 
 ## 📖 What Does This Project Do?
 
-This is an **AI-powered resume analyzer** that helps job seekers:
+This is an **Ai Job Analyzer** that helps job seekers:
 1. Upload their resume (PDF)
 2. Get AI analysis (summary, ATS score, skill gaps, career advice)
 3. Get improvement suggestions
@@ -14,14 +14,14 @@ This is an **AI-powered resume analyzer** that helps job seekers:
 6. Compare two resumes
 7. View analytics from all analyses
 
-**Plus**: It has a special **MCP Demo page** to show the teacher how client-server communication works!
+**Plus**: It has a special **MCP Demo page** to show how client-server communication works!
 
 ---
 
 ## 📁 Project Structure (Simple Breakdown)
 
 ```
-JobsAnalysis/
+AiJobAnalyzer/
 ├── app.py                    # Main page - Resume analysis
 ├── mcp_server.py             # MCP server (runs in background)
 ├── pages/                    # Additional pages (sidebar navigation)
@@ -70,12 +70,11 @@ JobsAnalysis/
 **File**: `pages/2_🔍_MCP_Demo.py`
 
 **What it does**:
-- Shows the teacher **exactly** how MCP works
+- Shows **exactly** how MCP works
 - Displays JSON requests (what client sends)
 - Displays JSON responses (what server sends back)
 
 **Why it's important**:
-- This is what the teacher wants to see!
 - Proves you understand client-server communication
 - You can screenshot this for documentation
 
@@ -274,7 +273,7 @@ Create `.env` file:
 ```
 OPENAI_API_KEY=sk-your-key-here
 RAPIDAPI_KEY=your-key-here
-APIFY_API_TOKEN=your-token-here
+
 ```
 
 ### 3. Activate Virtual Environment
@@ -308,7 +307,7 @@ Browser opens at: http://localhost:8501
 - **Languages**: Python, Markdown
 - **Pages**: 4 (Home + 3 additional)
 - **Helper Modules**: 6
-- **External APIs**: 3 (OpenAI, RapidAPI, Apify)
+- **External APIs**: 2 (OpenAI, RapidAPI)
 
 ---
 

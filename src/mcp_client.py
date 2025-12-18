@@ -1,178 +1,225 @@
 import requests
 import json
+import threading
+import time
+import queue
 from datetime import datetime
 from typing import Dict, Any, Optional
 
-
 # MCP Server Configuration
-MCP_SERVER_URL = "http://127.0.0.1:8080"
+MCP_SERVER_URL = "http://127.0.0.1:8000"
+
+class SSEClient:
+    """
+    A client to handle Server-Sent Events (SSE) connection with MCP Server.
+    """
+    def __init__(self, base_url: str):
+        self.base_url = base_url
+        self.session_endpoint = None
+        self.response_queue = queue.Queue()
+        self.is_connected = False
+        self.stop_event = threading.Event()
+        self.thread = None
+
+    def connect(self, timeout=10):
+        """
+        Connect to the SSE stream and wait for the initialization event.
+        """
+        try:
+            self.stop_event.clear()
+            # Start the listener thread
+            self.thread = threading.Thread(target=self._listen, daemon=True)
+            self.thread.start()
+            
+            # Wait for endpoint to be received
+            start = time.time()
+            while time.time() - start < timeout:
+                if self.session_endpoint:
+                    self.is_connected = True
+                    return True
+                time.sleep(0.1)
+                
+            return False
+        except Exception as e:
+            print(f"Connection error: {e}")
+            return False
+
+    def _listen(self):
+        """
+        Internal loop to read SSE events.
+        """
+        try:
+            with requests.get(f"{self.base_url}/sse", stream=True, timeout=60) as response:
+                if response.status_code != 200:
+                    print(f"SSE Connect Failed: {response.status_code}")
+                    return
+
+                for line in response.iter_lines():
+                    if self.stop_event.is_set():
+                        break
+                        
+                    if not line:
+                        continue
+                        
+                    line = line.decode('utf-8')
+                    if line.startswith('event:'):
+                        event_type = line[6:].strip()
+                        # Read next line for data
+                        try:
+                            data_line = next(response.iter_lines()).decode('utf-8')
+                            if data_line.startswith('data:'):
+                                data = data_line[5:].strip()
+                                self._handle_event(event_type, data)
+                        except StopIteration:
+                            break
+        except Exception as e:
+            print(f"SSE Listener Error: {e}")
+
+    def _handle_event(self, event_type, data):
+        """
+        Process incoming SSE events.
+        """
+        if event_type == 'endpoint':
+            self.session_endpoint = data
+            
+        elif event_type == 'message':
+            try:
+                message = json.loads(data)
+                self.response_queue.put(message)
+            except json.JSONDecodeError:
+                pass
+
+    def send_request(self, payload: Dict[str, Any], timeout=30) -> Optional[Dict[str, Any]]:
+        """
+        Send a JSON-RPC request and wait for the response.
+        """
+        if not self.session_endpoint:
+            return None
+
+        # Determine correct post url
+        # data usually comes as relative path "/messages?session_id=..."
+        if self.session_endpoint.startswith("http"):
+             post_url = self.session_endpoint
+        else:
+             post_url = f"{self.base_url}{self.session_endpoint}"
+
+        try:
+            # Clear old messages
+            while not self.response_queue.empty():
+                self.response_queue.get_nowait()
+
+            # Send POST
+            requests.post(post_url, json=payload, headers={"Content-Type": "application/json"})
+            
+            # Wait for response
+            try:
+                response = self.response_queue.get(timeout=timeout)
+                return response
+            except queue.Empty:
+                return None
+                
+        except Exception as e:
+            print(f"Send Request Error: {e}")
+            return None
+
+    def close(self):
+        self.stop_event.set()
 
 
-def call_mcp_analyze_resume(resume_text: str) -> Dict[str, Any]:
+def _make_mcp_request(tool_name: str, arguments: Dict[str, Any], timeout: int = 45) -> Dict[str, Any]:
     """
-    Call MCP server to analyze resume via HTTP and return request/response data.
-    
-    Args:
-        resume_text: The resume text to analyze
-        
-    Returns:
-        Dictionary containing:
-        - request: The MCP request JSON
-        - response: The MCP response JSON
-        - timestamp: When the request was made
-        - duration_ms: How long the request took
+    Helper to execute a one-off MCP request using SSE.
     """
-    
-    # Prepare MCP request (JSON-RPC 2.0 format)
     mcp_request = {
         "jsonrpc": "2.0",
         "id": 1,
         "method": "tools/call",
         "params": {
-            "name": "analyze_resume",
-            "arguments": {
-                "resume_text": resume_text[:1000]  # Limit to first 1000 chars for display
-            }
+            "name": tool_name,
+            "arguments": arguments
         }
     }
     
     start_time = datetime.now()
     
+    # Simple one-off client usage
+    client = SSEClient(MCP_SERVER_URL)
+    
     try:
-        # Send HTTP POST request to MCP server
-        response = requests.post(
-            f"{MCP_SERVER_URL}/mcp/v1/messages",
-            json=mcp_request,
-            headers={"Content-Type": "application/json"},
-            timeout=30
-        )
+        # 1. Connect
+        if not client.connect():
+             raise Exception(f"Failed to connect to SSE at {MCP_SERVER_URL}")
+
+        # 2. Send Request
+        rpc_response = client.send_request(mcp_request, timeout=timeout)
         
         end_time = datetime.now()
         duration_ms = int((end_time - start_time).total_seconds() * 1000)
-        
-        # Parse response
-        try:
-            mcp_response = response.json()
-        except json.JSONDecodeError:
-            mcp_response = {
-                "error": "Failed to parse MCP response",
-                "raw_output": response.text[:500],
-                "status_code": response.status_code
+
+        if not rpc_response:
+             raise Exception("Timeout waiting for SSP response")
+             
+        # Check for JSON-RPC errors
+        if "error" in rpc_response:
+             return {
+                "request": mcp_request,
+                "response": rpc_response,
+                "timestamp": start_time.isoformat(),
+                "duration_ms": duration_ms,
+                "success": False
             }
-        
+
+        # Check for tool execution errors in the result
+        # FastMCP usually returns result in "result" -> "content"
         return {
             "request": mcp_request,
-            "response": mcp_response,
+            "response": rpc_response,
             "timestamp": start_time.isoformat(),
             "duration_ms": duration_ms,
-            "success": response.status_code == 200 and "error" not in mcp_response
+            "success": True
         }
-    
-    except requests.exceptions.Timeout:
-        end_time = datetime.now()
-        duration_ms = int((end_time - start_time).total_seconds() * 1000)
         
-        return {
-            "request": mcp_request,
-            "response": {"error": "MCP server timeout (30s)"},
-            "timestamp": start_time.isoformat(),
-            "duration_ms": duration_ms,
-            "success": False
-        }
-    
-    except requests.exceptions.ConnectionError:
-        end_time = datetime.now()
-        duration_ms = int((end_time - start_time).total_seconds() * 1000)
-        
-        return {
-            "request": mcp_request,
-            "response": {
-                "error": f"Cannot connect to MCP server at {MCP_SERVER_URL}",
-                "details": "Make sure the MCP server is running: python mcp_server.py"
-            },
-            "timestamp": start_time.isoformat(),
-            "duration_ms": duration_ms,
-            "success": False
-        }
-    
     except Exception as e:
         end_time = datetime.now()
         duration_ms = int((end_time - start_time).total_seconds() * 1000)
-        
         return {
             "request": mcp_request,
-            "response": {"error": f"MCP client error: {str(e)}"},
+            "response": {"error": str(e)},
             "timestamp": start_time.isoformat(),
             "duration_ms": duration_ms,
             "success": False
         }
+    finally:
+        client.close()
+
+
+def call_mcp_analyze_resume(resume_text: str) -> Dict[str, Any]:
+    return _make_mcp_request(
+        "analyze_resume", 
+        {"resume_text": resume_text},
+        timeout=60
+    )
 
 
 def call_mcp_fetch_jobs(keywords: str, location: str = "Saudi Arabia") -> Dict[str, Any]:
-    """
-    Call MCP server to fetch jobs via HTTP.
-    
-    Args:
-        keywords: Job search keywords
-        location: Job location
-        
-    Returns:
-        Dictionary containing request/response/metadata
-    """
-    
-    mcp_request = {
-        "jsonrpc": "2.0",
-        "id": 2,
-        "method": "tools/call",
-        "params": {
-            "name": "fetch_jobs",
-            "arguments": {
-                "keywords": keywords,
-                "location": location
-            }
-        }
-    }
-    
-    start_time = datetime.now()
-    
-    try:
-        response = requests.post(
-            f"{MCP_SERVER_URL}/mcp/v1/messages",
-            json=mcp_request,
-            headers={"Content-Type": "application/json"},
-            timeout=45
-        )
-        
-        end_time = datetime.now()
-        duration_ms = int((end_time - start_time).total_seconds() * 1000)
-        
-        try:
-            mcp_response = response.json()
-        except json.JSONDecodeError:
-            mcp_response = {
-                "error": "Failed to parse MCP response",
-                "raw_output": response.text[:500]
-            }
-        
-        return {
-            "request": mcp_request,
-            "response": mcp_response,
-            "timestamp": start_time.isoformat(),
-            "duration_ms": duration_ms,
-            "success": response.status_code == 200 and "error" not in mcp_response
-        }
-    
-    except Exception as e:
-        end_time = datetime.now()
-        duration_ms = int((end_time - start_time).total_seconds() * 1000)
-        
-        return {
-            "request": mcp_request,
-            "response": {"error": f"MCP client error: {str(e)}"} ,
-            "timestamp": start_time.isoformat(),
-            "duration_ms": duration_ms,
-            "success": False
-        }
+    return _make_mcp_request(
+        "fetch_jobs", 
+        {"keywords": keywords, "location": location},
+        timeout=45
+    )
+
+
+def call_mcp_generate_cover_letter(job_title: str, company_name: str, resume_text: str, job_description: str = "") -> Dict[str, Any]:
+    return _make_mcp_request(
+        "generate_cover_letter", 
+        {
+            "job_title": job_title,
+            "company_name": company_name,
+            "resume_text": resume_text,
+            "job_description": job_description
+        },
+        timeout=90
+    )
 
 
 def format_json_for_display(json_data: Any, indent: int = 2) -> str:
@@ -180,7 +227,7 @@ def format_json_for_display(json_data: Any, indent: int = 2) -> str:
     return json.dumps(json_data, indent=indent, ensure_ascii=False)
 
 
-# Sample resumes for testing
+# Sample resumes (Keep existing data)
 SAMPLE_RESUMES = {
     "Software Engineer": """John Doe
 Software Engineer

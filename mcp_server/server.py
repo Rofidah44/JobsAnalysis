@@ -1,5 +1,4 @@
 import sys
-import os
 from pathlib import Path
 
 # Add project root to path for imports
@@ -9,9 +8,10 @@ sys.path.insert(0, str(project_root))
 from mcp.server.fastmcp import FastMCP
 from src.job_api import fetch_rapidapi_jobs
 from src.helper import extract_text_from_pdf, ask_openai
+import os
 
 # Initialize MCP server
-mcp = FastMCP("Job Recommender")
+mcp = FastMCP("Ai Job Analyzer")
 
 
 @mcp.tool()
@@ -116,7 +116,7 @@ async def fetch_jobs(keywords: str, location: str = "Saudi Arabia") -> dict:
         location: Job location (default: "Saudi Arabia")
         
     Returns:
-        Dictionary with job listings from RapidAPI
+        Dictionary with job listings
     """
     try:
         rapidapi_jobs = fetch_rapidapi_jobs(keywords, location=location, rows=10)
@@ -130,10 +130,51 @@ async def fetch_jobs(keywords: str, location: str = "Saudi Arabia") -> dict:
     except Exception as e:
         return {"error": str(e)}
     
+@mcp.tool()
+async def generate_cover_letter(job_title: str, company_name: str, resume_text: str, job_description: str = "") -> str:
+    """
+    Generates a personalized cover letter based on resume and job details.
+    
+    Args:
+        job_title: The title of the position applying for
+        company_name: The company name
+        resume_text: The candidate's resume content
+        job_description: Optional job description to tailor the letter
+        
+    Returns:
+        Generated cover letter text
+    """
+    try:
+        # Build the prompt
+        prompt = f"""Generate a professional, compelling cover letter for the following:
+
+Job Title: {job_title}
+Company: {company_name}
+"""
+        
+        if job_description:
+            prompt += f"\nJob Description:\n{job_description}\n"
+        
+        prompt += f"\nCandidate's Resume/Background:\n{resume_text}\n\n"
+        prompt += """Requirements:
+- Make it personalized and specific to this role and company
+- Highlight relevant skills and experiences from the resume that match the job
+- Keep it professional yet engaging (3-4 paragraphs)
+- Include a strong opening and closing
+- Show enthusiasm for the role and company
+- DO NOT include placeholder text like [Your Name], [Date], etc.
+- Make it ready to use
+
+Generate the cover letter now:"""
+        
+        return ask_openai(prompt, max_tokens=800)
+    except Exception as e:
+        return f"Error generating cover letter: {str(e)}"
+
 @mcp.prompt()
 def system_prompt() -> str: 
     """
-    System instructions for Job Recommender MCP server
+    System instructions for Ai Job Analyzer MCP server
     """
     script_dir = os.path.dirname(__file__)
     prompt_path = os.path.join(script_dir, "prompts", "system_instructions.md")
@@ -142,9 +183,15 @@ def system_prompt() -> str:
         return file.read()
 
 
+
+
 if __name__ == "__main__":
-    # Configure settings for remote access
-    mcp.settings.host = "0.0.0.0"
-    mcp.settings.port = 8000
+    import os
     
-    mcp.run(transport='sse')
+    print(f"🚀 Starting MCP Server")
+    print(f"📡 Available tools: analyze_resume, analyze_resume_from_file, fetch_jobs, generate_cover_letter")
+    print(f"⚠️  Keep this terminal running!")
+    
+    # Run MCP server with HTTP transport
+    # Port and host are controlled by environment variables or defaults
+    mcp.run(transport="sse")

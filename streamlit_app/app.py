@@ -1,3 +1,5 @@
+import streamlit as st
+from datetime import datetime
 import sys
 from pathlib import Path
 
@@ -5,15 +7,17 @@ from pathlib import Path
 project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
-import streamlit as st
 from src.helper import extract_text_from_pdf, ask_openai
-from src.job_api import fetch_rapidapi_jobs  
+from src.job_api import fetch_rapidapi_jobs
+from src.pdf_generator import generate_analysis_pdf
+from src.improvement_suggestions import get_improvement_suggestions, get_formatted_issues_html, get_formatted_improvements_html
+from src.analytics_manager import save_analysis  
 
 
 
 # Page configuration
 st.set_page_config(
-    page_title="AI Job Analyzer", 
+    page_title="Ai Job Analyzer", 
     layout="wide",
     initial_sidebar_state="collapsed"
 )
@@ -97,7 +101,7 @@ st.markdown("""
         background: linear-gradient(135deg, #e8f8f0 0%, #d0f0e0 100%);
         border-left: 5px solid #26de81;
     }
-    
+
     .content-box-cover {
         background: linear-gradient(135deg, #f5e6ff 0%, #e6ccff 100%);
         border-left: 5px solid #8b5fbf;
@@ -211,7 +215,7 @@ st.markdown("""
     }
     
     /* Button styling - matching the purple gradient */
-    .linkedin-button {
+    .job-button {
         display: inline-block;
         background: linear-gradient(135deg, #6b7fd7 0%, #8b5fbf 100%);
         color: white !important;
@@ -227,7 +231,7 @@ st.markdown("""
         text-align: center;
     }
     
-    .linkedin-button:hover {
+    .job-button:hover {
         transform: translateY(-2px);
         box-shadow: 0 6px 20px rgba(107, 127, 215, 0.4);
         color: white !important;
@@ -330,7 +334,7 @@ st.markdown("""
 # Header matching the screenshot
 st.markdown("""
 <div class="header-container">
-    <h1 class="header-title"><span style="font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji';">🤖</span> AI Job Analyzer</h1>
+    <h1 class="header-title"><span style="font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji';">🤖</span> Ai Job Analyzer</h1>
     <p class="header-subtitle">Find jobs that match your skills using AI-powered analysis</p>
 </div>
 """, unsafe_allow_html=True)
@@ -440,12 +444,24 @@ if uploaded_file:
     # Success message
     st.markdown('<div class="success-banner">✅ Analysis Completed Successfully!</div>', unsafe_allow_html=True)
     
+    # Before/After Improvement Suggestions
     st.markdown('<hr class="custom-divider">', unsafe_allow_html=True)
+    st.markdown('<h2 class="section-header">💡 Resume Improvement Suggestions</h2>', unsafe_allow_html=True)
     
-    # Job recommendations button
-    if st.button("🔎 Get Job Recommendations"):
-     st.markdown('<h2 class="section-header">✉️ Generate Cover Letter</h2>', unsafe_allow_html=True)
-     st.markdown('<p style="text-align: center; color: #666; margin-bottom: 2rem;">Create a personalized cover letter for your job application</p>', unsafe_allow_html=True)
+    if st.button("🔍 Get Improvement Suggestions"):
+        with st.spinner("🤖 Analyzing improvement areas..."):
+            improvements = get_improvement_suggestions(resume_text)
+            st.session_state.improvements = improvements
+    
+    if 'improvements' in st.session_state:
+        st.markdown(get_formatted_issues_html(st.session_state.improvements['current_issues']), unsafe_allow_html=True)
+        st.markdown(get_formatted_improvements_html(st.session_state.improvements['suggested_improvements']), unsafe_allow_html=True)
+    
+    
+    # Cover Letter Generation
+    st.markdown('<hr class="custom-divider">', unsafe_allow_html=True)
+    st.markdown('<h2 class="section-header">✉️ Generate Cover Letter</h2>', unsafe_allow_html=True)
+    st.markdown('<p style="text-align: center; color: #666; margin-bottom: 2rem;">Create a personalized cover letter for your job application</p>', unsafe_allow_html=True)
     
     # Create two columns for inputs
     col1, col2 = st.columns(2)
@@ -503,6 +519,32 @@ Generate the cover letter now:"""
                 mime="text/plain",
                 key="download_cover"
             )
+
+
+    # PDF Export
+    st.markdown('<hr class="custom-divider">', unsafe_allow_html=True)
+    st.markdown('<h2 class="section-header">📥 Export Analysis</h2>', unsafe_allow_html=True)
+    
+    # Generate PDF
+    pdf_buffer = generate_analysis_pdf(
+        summary=summary,
+        ats_score=ats_score,
+        ats_analysis=ats_analysis,
+        gaps=gaps,
+        roadmap=roadmap,
+        keywords=st.session_state.get('keywords_extracted', ''),
+        jobs=st.session_state.get('jobs_list', []),
+        improvements=st.session_state.get('improvements', None)
+    )
+    
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    st.download_button(
+        label="📥 Download Analysis as PDF",
+        data=pdf_buffer,
+        file_name=f"resume_analysis_{timestamp}.pdf",
+        mime="application/pdf",
+        use_container_width=True
+    )
     
     st.markdown('<hr class="custom-divider">', unsafe_allow_html=True)
     
@@ -514,16 +556,35 @@ Generate the cover letter now:"""
                 max_tokens=100
             )
             search_keywords_clean = keywords.replace("\n", "").strip()
+            st.session_state.keywords_extracted = search_keywords_clean
         
         # Display extracted keywords
         st.markdown(f'<div class="keywords-box">🎯 Extracted Job Keywords: {search_keywords_clean}</div>', unsafe_allow_html=True)
         
         # Fetch from BOTH sources
-        # with st.spinner("🔍 Fetching jobs from LinkedIn and other websites..."):
+        # with st.spinner("🔍 Fetching jobs from Jobs websites..."):
         with st.spinner("🔍 Fetching jobs from Jobs websites..."):
             # In your app.py, when calling the functions:
-            #linkedin_jobs = fetch_linkedin_jobs(search_keywords_clean, location="Saudi Arabia", rows=10)
             rapidapi_jobs = fetch_rapidapi_jobs(search_keywords_clean, location="Saudi Arabia", rows=10)
+            st.session_state.jobs_list = rapidapi_jobs
+            
+            # Save to analytics
+            # Extract skill gaps from the gaps text
+            gap_lines = [line.strip('- •').strip() for line in gaps.split('\n') if line.strip().startswith(('-', '•'))]
+            keyword_list = search_keywords_clean.split(',')[:10]
+            
+            try:
+                save_analysis(
+                    ats_score=int(ats_score) if ats_score and str(ats_score).isdigit() else 0,
+                    skill_gaps=gap_lines[:10],
+                    keywords=keyword_list,
+                    job_count=len(rapidapi_jobs)
+                )
+            except Exception as e:
+                print(f"Error saving analytics: {e}")
+
+        
+
         
         
         # Display RapidAPI Jobs
@@ -543,7 +604,7 @@ Generate the cover letter now:"""
                     <div class="job-title">{job_title}</div>
                     <div class="job-company">{job_company}</div>
                     <div class="job-location">📍 {job_location}</div>
-                    <a href="{job_link}" target="_blank" class="linkedin-button">View Job →</a>
+                    <a href="{job_link}" target="_blank" class="job-button">View Job →</a>
                 </div>
                 """, unsafe_allow_html=True)
         else:
@@ -556,5 +617,3 @@ else:
         <p style="font-size: 1.2rem;">Upload your resume above to get started with AI-powered job matching</p>
     </div>
     """, unsafe_allow_html=True)
-
-

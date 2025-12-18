@@ -1,4 +1,4 @@
-# AI Job Analyzer 🤖
+# Ai Job Analyzer 🤖
 
 An AI-powered resume analysis and job recommendation system with **Model Context Protocol (MCP)** integration.
 
@@ -47,7 +47,7 @@ An AI-powered resume analysis and job recommendation system with **Model Context
 ### 7. **Job Recommendations** 💼
 - AI-powered job keyword extraction
 - Integration with RapidAPI JSearch
-- LinkedIn job scraping via Apify
+
 - Direct application links
 
 ---
@@ -72,13 +72,13 @@ Tools:
 External Services:
   - OpenAI GPT-4o
   - RapidAPI JSearch
-  - Apify LinkedIn Scraper
+
 ```
 
 ### Application Structure
 
 ```
-JobsAnalysis/
+AiJobAnalyzer/
 ├── app.py                          # Main Streamlit app (Resume Analysis)
 ├── mcp_server.py                   # MCP server implementation
 ├── pages/                          # Multipage Streamlit app
@@ -110,8 +110,8 @@ JobsAnalysis/
 
 ### Step 1: Clone the Repository
 ```bash
-git clone https://github.com/Rofidah44/JobsAnalysis.git
-cd JobsAnalysis
+git clone https://github.com/Rofidah44/AiJobAnalyzer.git
+cd AiJobAnalyzer
 ```
 
 ### Step 2: Install Dependencies
@@ -129,13 +129,13 @@ Create a `.env` file in the project root:
 
 ```env
 OPENAI_API_KEY=sk-your-openai-api-key
-APIFY_API_TOKEN=apify_api_your-token
+
 RAPIDAPI_KEY=your-rapidapi-key
 ```
 
 **Required API Keys:**
 - **OpenAI API Key**: [Get it here](https://platform.openai.com/api-keys)
-- **Apify Token**: [Sign up here](https://apify.com/)
+
 - **RapidAPI Key**: [Get it here](https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch)
 
 ---
@@ -301,18 +301,9 @@ Analytics are stored in `data/analytics.json`:
 
 ## 🎓 College Project Notes
 
-**For Teacher Review:**
-
-1. **MCP Implementation**: See `mcp_server.py` for server-side and `src/mcp_client.py` for client-side
-2. **Communication Flow**: Demonstrated on the MCP Demo page with JSON viewers
-3. **Tools Exposed**: 
-   - `analyze_resume`: Core resume analysis
-   - `analyze_resume_from_file`: File-based analysis
-   - `fetch_jobs`: Job recommendations
-4. **Protocol**: Uses JSON-RPC 2.0 over stdio transport
 
 **Key Technical Skills Demonstrated:**
-- ✅ API Integration (OpenAI, RapidAPI, Apify)
+- ✅ API Integration (OpenAI, RapidAPI)
 - ✅ MCP Protocol Implementation
 - ✅ Multi-page Web Application (Streamlit)
 - ✅ Data Visualization (Charts, Metrics)
@@ -367,7 +358,7 @@ This project is created for educational purposes as a college project.
 - OpenAI for GPT-4o API
 - Streamlit for the web framework
 - RapidAPI for job search API
-- Apify for LinkedIn scraping
+
 - Model Context Protocol team for the MCP standard
 
 ---

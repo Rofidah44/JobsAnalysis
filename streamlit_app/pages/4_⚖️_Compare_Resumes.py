@@ -9,7 +9,7 @@ from src.helper import extract_text_from_pdf, ask_openai
 
 # Page configuration
 st.set_page_config(
-    page_title="Resume Comparison - AI Job Analyzer",
+    page_title="Resume Comparison - Ai Job Analyzer",
     page_icon="⚖️",
     layout="wide"
 )

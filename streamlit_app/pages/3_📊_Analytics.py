@@ -16,7 +16,7 @@ from src.analytics_manager import (
 
 # Page configuration
 st.set_page_config(
-    page_title="Analytics Dashboard - AI Job Analyzer",
+    page_title="Analytics Dashboard - Ai Job Analyzer",
     page_icon="📊",
     layout="wide"
 )
