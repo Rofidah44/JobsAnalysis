@@ -21,59 +21,82 @@ class SSEClient:
         self.stop_event = threading.Event()
         self.thread = None
 
-    def connect(self, timeout=10):
+    def connect(self, timeout=15, retries=2):
         """
         Connect to the SSE stream and wait for the initialization event.
         """
-        try:
-            self.stop_event.clear()
-            # Start the listener thread
-            self.thread = threading.Thread(target=self._listen, daemon=True)
-            self.thread.start()
-            
-            # Wait for endpoint to be received
-            start = time.time()
-            while time.time() - start < timeout:
-                if self.session_endpoint:
-                    self.is_connected = True
-                    return True
-                time.sleep(0.1)
+        for attempt in range(retries):
+            try:
+                self.stop_event.clear()
+                # Start the listener thread
+                self.thread = threading.Thread(target=self._listen, daemon=True)
+                self.thread.start()
                 
-            return False
-        except Exception as e:
-            print(f"Connection error: {e}")
-            return False
+                # Wait for endpoint to be received
+                start = time.time()
+                while time.time() - start < timeout:
+                    if self.session_endpoint:
+                        self.is_connected = True
+                        print(f"✅ SSE Connected! Session endpoint: {self.session_endpoint}")
+                        return True
+                    time.sleep(0.1)
+                
+                # Timeout on this attempt
+                print(f"⏱️ Connection attempt {attempt + 1}/{retries} timed out after {timeout}s")
+                if attempt < retries - 1:
+                    time.sleep(1)  # Wait before retry
+                    
+            except Exception as e:
+                print(f"❌ Connection error (attempt {attempt + 1}/{retries}): {e}")
+                if attempt < retries - 1:
+                    time.sleep(1)  # Wait before retry
+                    
+        return False
 
     def _listen(self):
         """
         Internal loop to read SSE events.
         """
         try:
+            print(f"🔌 Connecting to {self.base_url}/sse...")
             with requests.get(f"{self.base_url}/sse", stream=True, timeout=60) as response:
                 if response.status_code != 200:
-                    print(f"SSE Connect Failed: {response.status_code}")
+                    print(f"❌ SSE Connect Failed: HTTP {response.status_code}")
                     return
 
-                for line in response.iter_lines():
+                print(f"✅ SSE stream opened successfully")
+                
+                # Create iterator once and reuse it
+                lines = response.iter_lines(decode_unicode=True)
+                
+                for line in lines:
                     if self.stop_event.is_set():
                         break
                         
                     if not line:
                         continue
-                        
-                    line = line.decode('utf-8')
+                    
+                    # Parse SSE format: "event: type" followed by "data: content"
                     if line.startswith('event:'):
                         event_type = line[6:].strip()
-                        # Read next line for data
+                        # Get the next line which should be the data
                         try:
-                            data_line = next(response.iter_lines()).decode('utf-8')
-                            if data_line.startswith('data:'):
+                            data_line = next(lines, None)
+                            if data_line and data_line.startswith('data:'):
                                 data = data_line[5:].strip()
+                                print(f"📨 Received event: {event_type}, data: {data[:50]}...")
                                 self._handle_event(event_type, data)
                         except StopIteration:
                             break
+                            
+        except requests.exceptions.ConnectionError as e:
+            print(f"❌ SSE Connection Error: {e}")
+        except requests.exceptions.Timeout as e:
+            print(f"⏱️ SSE Timeout: {e}")
         except Exception as e:
-            print(f"SSE Listener Error: {e}")
+            print(f"❌ SSE Listener Error: {e}")
+            import traceback
+            traceback.print_exc()
 
     def _handle_event(self, event_type, data):
         """

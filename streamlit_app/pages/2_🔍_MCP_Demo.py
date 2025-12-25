@@ -5,6 +5,11 @@ import os
 # Add parent directory to path for imports
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
+# Force reload of mcp_client to get latest changes
+import importlib
+import src.mcp_client
+importlib.reload(src.mcp_client)
+
 from src.mcp_client import (
     call_mcp_analyze_resume, 
     call_mcp_fetch_jobs,

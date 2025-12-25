@@ -15,7 +15,7 @@ An AI-powered resume analysis and job recommendation system with **Model Context
 - Live demonstration of MCP client-server communication
 - View exact JSON requests and responses
 - Sample resumes for quick testing
-- Copy functionality for documentation
+- Copy functionality for documentation 
 - Response time metrics
 
 ### 3. **Before/After Improvement Suggestions** 💡

@@ -57,6 +57,42 @@
         " NLP Engineer"
       ],
       "job_count": 10
+    },
+    {
+      "timestamp": "2025-12-20T13:10:14.879005",
+      "ats_score": 65,
+      "skill_gaps": [],
+      "keywords": [
+        "Computer Scientist",
+        " Artificial Intelligence Specialist",
+        " Machine Learning Engineer",
+        " Robotics Engineer",
+        " Data Scientist",
+        " IoT Engineer",
+        " Software Developer",
+        " AI Researcher",
+        " Business Development Specialist",
+        " Data Analyst"
+      ],
+      "job_count": 10
+    },
+    {
+      "timestamp": "2025-12-20T15:07:06.559876",
+      "ats_score": 65,
+      "skill_gaps": [],
+      "keywords": [
+        "Computer Scientist",
+        " AI Specialist",
+        " Machine Learning Engineer",
+        " Robotics Engineer",
+        " Data Scientist",
+        " IoT Developer",
+        " Electrical Engineer",
+        " Business Development Specialist",
+        " Software Developer",
+        " Technology Consultant"
+      ],
+      "job_count": 10
     }
   ],
   "created_at": "2025-12-18T00:51:38",
